@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "Registered Happy Shop loyalty club member with personal contact details, unique registration number, and Moedas Happy balance.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Customer full name.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "description": "Customer residential or delivery address.",
+          "minLength": 5,
+          "maxLength": 220
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer phone or WhatsApp number.",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9()\\s+\\-]+$"
+        },
+        "cpf": {
+          "type": "string",
+          "description": "Customer Brazilian CPF identifier.",
+          "minLength": 11,
+          "maxLength": 14,
+          "pattern": "^\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}$"
+        },
+        "registrationNumber": {
+          "type": "string",
+          "description": "Unique loyalty registration code assigned upon signup (e.g. HS-104829).",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^HS-[0-9]{4,8}$"
+        },
+        "happyCoins": {
+          "type": "integer",
+          "description": "Current balance of Moedas Happy accumulated by the customer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the registration was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the registration was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "address",
+        "phone",
+        "cpf",
+        "registrationNumber",
+        "happyCoins",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reward": {
+      "title": "Reward",
+      "description": "Redeemable product in the Clube Happy rewards catalog.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Reward product name.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Short description of the reward item.",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "description": "Accessory category (e.g., Capinhas, Cabos, Películas, Suportes).",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "coinCost": {
+          "type": "integer",
+          "description": "Amount of Moedas Happy required to redeem this reward."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this reward is currently available for redemption."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "coinCost",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Redemption": {
+      "title": "Redemption",
+      "description": "A customer's Moedas Happy reward redemption record.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "description": "UID of the customer redeeming the reward.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "registrationNumber": {
+          "type": "string",
+          "description": "Customer's registration number at time of redemption.",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^HS-[0-9]{4,8}$"
+        },
+        "rewardId": {
+          "type": "string",
+          "description": "Document ID of the redeemed reward.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rewardTitle": {
+          "type": "string",
+          "description": "Snapshot title of the redeemed reward.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "coinCost": {
+          "type": "integer",
+          "description": "Moedas Happy deducted for this redemption."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "delivered", "cancelled"],
+          "description": "Fulfillment status of the reward pickup."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of redemption."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status update."
+        }
+      },
+      "required": [
+        "customerId",
+        "registrationNumber",
+        "rewardId",
+        "rewardTitle",
+        "coinCost",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/customers/{customerId}": {
+      "schema": {
+        "$ref": "#/entities/Customer"
+      },
+      "description": "Stores private customer registration profiles, registration numbers, and Moedas Happy balances keyed by Firebase Auth UID."
+    },
+    "/rewards/{rewardId}": {
+      "schema": {
+        "$ref": "#/entities/Reward"
+      },
+      "description": "Stores Clube Happy redeemable products configured by the store administrator."
+    },
+    "/redemptions/{redemptionId}": {
+      "schema": {
+        "$ref": "#/entities/Redemption"
+      },
+      "description": "Stores customer reward redemption requests and pickup status."
+    }
+  }
+}

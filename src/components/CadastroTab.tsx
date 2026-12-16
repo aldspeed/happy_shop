@@ -1,0 +1,401 @@
+import React, { useEffect, useState } from 'react';
+import { User } from 'firebase/auth';
+import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { Check, Coins, Copy, LogOut, Save, UserCheck } from 'lucide-react';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { CustomerProfile, TabId } from '../types';
+import {
+  formatCPF,
+  formatPhoneBR,
+  generateRegistrationNumber,
+  isValidCPF,
+  isValidPhoneBR,
+} from '../utils/validators';
+import { BrandLogo } from './BrandLogo';
+
+interface CadastroTabProps {
+  user: User | null;
+  customer: CustomerProfile | null;
+  onSignIn: () => Promise<User | null>;
+  onSignOut: () => Promise<void>;
+  onNavigateTab: (tab: TabId) => void;
+}
+
+export const CadastroTab: React.FC<CadastroTabProps> = ({
+  user,
+  customer,
+  onSignIn,
+  onSignOut,
+  onNavigateTab,
+}) => {
+  const [fullName, setFullName] = useState('');
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
+  const [cpf, setCpf] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (customer) {
+      setFullName(customer.fullName);
+      setAddress(customer.address);
+      setPhone(customer.phone);
+      setCpf(customer.cpf);
+    }
+  }, [customer]);
+
+  const handleCopyNumber = async () => {
+    if (!customer) return;
+    try {
+      await navigator.clipboard.writeText(customer.registrationNumber);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    setFormSuccess(null);
+
+    const cleanName = fullName.trim();
+    const cleanAddress = address.trim();
+    const cleanPhone = phone.trim();
+    const cleanCpf = cpf.trim();
+
+    if (cleanName.length < 3 || cleanName.length > 120) {
+      setFormError('Informe seu nome completo (mínimo 3 caracteres).');
+      return;
+    }
+    if (cleanAddress.length < 5 || cleanAddress.length > 220) {
+      setFormError('Informe seu endereço completo.');
+      return;
+    }
+    if (!isValidPhoneBR(cleanPhone)) {
+      setFormError('Informe um telefone ou WhatsApp válido com DDD.');
+      return;
+    }
+    if (!customer && !isValidCPF(cleanCpf)) {
+      setFormError('Informe um CPF válido com 11 dígitos.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      let activeUser = user;
+      if (!activeUser) {
+        activeUser = await onSignIn();
+      }
+      if (!activeUser) {
+        setFormError(
+          'Conecte sua conta Google para salvar seu cadastro e gerar seu número de Moedas Happy.',
+        );
+        return;
+      }
+
+      if (customer) {
+        const customerRef = doc(db, 'customers', activeUser.uid);
+        try {
+          await updateDoc(customerRef, {
+            fullName: cleanName.slice(0, 120),
+            address: cleanAddress.slice(0, 220),
+            phone: cleanPhone.slice(0, 20),
+            updatedAt: serverTimestamp(),
+          });
+          setFormSuccess('Dados de cadastro atualizados com sucesso.');
+        } catch (error) {
+          handleFirestoreError(
+            error,
+            OperationType.UPDATE,
+            `customers/${activeUser.uid}`,
+          );
+        }
+      } else {
+        const regNumber = generateRegistrationNumber(
+          `${activeUser.uid}-${cleanCpf}-${Date.now()}`,
+        );
+        const customerRef = doc(db, 'customers', activeUser.uid);
+        try {
+          await setDoc(customerRef, {
+            uid: activeUser.uid,
+            fullName: cleanName.slice(0, 120),
+            address: cleanAddress.slice(0, 220),
+            phone: cleanPhone.slice(0, 20),
+            cpf: cleanCpf.slice(0, 14),
+            registrationNumber: regNumber,
+            happyCoins: 0,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          setFormSuccess(
+            `Cadastro concluído! Seu número para acúmulo de Moedas Happy é ${regNumber}.`,
+          );
+        } catch (error) {
+          handleFirestoreError(
+            error,
+            OperationType.CREATE,
+            `customers/${activeUser.uid}`,
+          );
+        }
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+      {/* Cabeçalho da aba com logo */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
+        <div className="space-y-3">
+          <BrandLogo size="sm" />
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Cadastro de Cliente
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed">
+            Preencha seus dados para receber seu número exclusivo de cadastro e acumular Moedas Happy em todas as compras na loja.
+          </p>
+        </div>
+
+        {user ? (
+          <div className="flex items-center gap-3 self-start sm:self-auto">
+            <span className="text-xs text-slate-600 truncate max-w-[180px]">
+              {user.email}
+            </span>
+            <button
+              type="button"
+              onClick={() => void onSignOut()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              Sair
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void onSignIn()}
+            className="self-start sm:self-auto px-4 py-2 text-xs font-semibold text-[#0284C7] bg-sky-50 hover:bg-sky-100 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Já sou cadastrado — Entrar com Google
+          </button>
+        )}
+      </div>
+
+      {/* Cartão de Número de Cadastro após confirmação */}
+      {customer && (
+        <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-400">
+              <UserCheck className="w-4 h-4" aria-hidden="true" />
+              <span>Cadastro Ativo na Happy Shop</span>
+            </div>
+            <p className="text-xs text-slate-400">
+              Número de cadastro para acúmulo de Moedas Happy
+            </p>
+            <p className="text-2xl sm:text-3xl font-extrabold tracking-wide font-mono-tabular text-white">
+              {customer.registrationNumber}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleCopyNumber()}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check className="w-4 h-4" aria-hidden="true" />
+                Número copiado
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" aria-hidden="true" />
+                Copiar número
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Formulário de Cadastro */}
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5"
+      >
+        {formError && (
+          <div
+            role="alert"
+            className="p-3.5 text-sm text-rose-900 bg-rose-50 border border-rose-200 rounded-xl"
+          >
+            {formError}
+          </div>
+        )}
+        {formSuccess && (
+          <div
+            role="status"
+            className="p-3.5 text-sm text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl"
+          >
+            {formSuccess}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="cadastro-nome"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
+              Nome completo
+            </label>
+            <input
+              id="cadastro-nome"
+              type="text"
+              required
+              maxLength={120}
+              placeholder="Ex: Maria Clara Oliveira"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="cadastro-endereco"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
+              Endereço completo
+            </label>
+            <input
+              id="cadastro-endereco"
+              type="text"
+              required
+              maxLength={220}
+              placeholder="Rua, número, complemento, bairro e cidade"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="cadastro-telefone"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
+              Telefone / WhatsApp
+            </label>
+            <input
+              id="cadastro-telefone"
+              type="tel"
+              required
+              maxLength={20}
+              placeholder="(11) 99999-9999"
+              value={phone}
+              onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
+              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono-tabular placeholder:text-slate-400 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="cadastro-cpf"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
+              CPF
+            </label>
+            <input
+              id="cadastro-cpf"
+              type="text"
+              required
+              maxLength={14}
+              disabled={Boolean(customer)}
+              placeholder="000.000.000-00"
+              value={cpf}
+              onChange={(e) => setCpf(formatCPF(e.target.value))}
+              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono-tabular placeholder:text-slate-400 disabled:opacity-60 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
+            />
+          </div>
+        </div>
+
+        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-xs text-slate-500 leading-relaxed">
+            {customer
+              ? 'Seu CPF e número de cadastro são permanentes. Você pode atualizar nome, endereço e telefone quando precisar.'
+              : 'Ao concluir, vinculamos sua conta Google com segurança para proteger seu número de cadastro e suas Moedas Happy.'}
+          </p>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" aria-hidden="true" />
+            {submitting
+              ? 'Salvando...'
+              : customer
+                ? 'Atualizar Dados'
+                : 'Concluir Cadastro e Gerar Número'}
+          </button>
+        </div>
+      </form>
+
+      {/* Campo de Saldo de Moedas Happy no final da aba após o cadastro */}
+      {customer && (
+        <section
+          aria-labelledby="saldo-moedas-heading"
+          className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#0284C7]">
+                <Coins className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                <span>Programa de Fidelidade Happy Shop</span>
+              </div>
+              <h2
+                id="saldo-moedas-heading"
+                className="text-xl font-bold text-slate-900"
+              >
+                Saldo de Moedas Happy
+              </h2>
+              <p className="text-sm text-slate-600">
+                Informe o número <span className="font-mono-tabular font-semibold text-slate-900">{customer.registrationNumber}</span> no caixa da loja para somar novas moedas.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div>
+                <label
+                  htmlFor="campo-saldo-moedas"
+                  className="block text-xs font-semibold text-slate-500 mb-1"
+                >
+                  Saldo atual
+                </label>
+                <input
+                  id="campo-saldo-moedas"
+                  type="text"
+                  readOnly
+                  value={`${customer.happyCoins} Moedas Happy`}
+                  className="w-48 px-4 py-3 text-base font-extrabold text-[#0284C7] bg-sky-50 border border-sky-200 rounded-xl font-mono-tabular text-center"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('clube')}
+                className="self-end px-4 py-3 text-xs sm:text-sm font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Ir para Clube Happy
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};

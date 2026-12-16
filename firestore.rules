@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection check probe
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'aldspeed@gmail.com'
+      );
+    }
+
+    // Validation Blueprint: Customer
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+          'uid',
+          'fullName',
+          'address',
+          'phone',
+          'cpf',
+          'registrationNumber',
+          'happyCoins',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'fullName',
+          'address',
+          'phone',
+          'cpf',
+          'registrationNumber',
+          'happyCoins',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 120 &&
+        data.address is string && data.address.size() >= 5 && data.address.size() <= 220 &&
+        data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 20 && data.phone.matches('^[0-9() +\\-]+$') &&
+        data.cpf is string && data.cpf.size() >= 11 && data.cpf.size() <= 14 && data.cpf.matches('^[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{2}$') &&
+        data.registrationNumber is string && data.registrationNumber.size() >= 6 && data.registrationNumber.size() <= 24 && data.registrationNumber.matches('^HS-[0-9]{4,8}$') &&
+        data.happyCoins is int && data.happyCoins >= 0 && data.happyCoins <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Reward
+    function isValidReward(data) {
+      return data.keys().hasAll([
+          'title',
+          'description',
+          'category',
+          'coinCost',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'description',
+          'category',
+          'coinCost',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 300 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+        data.coinCost is int && data.coinCost >= 1 && data.coinCost <= 100000 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Redemption
+    function isValidRedemption(data) {
+      return data.keys().hasAll([
+          'customerId',
+          'registrationNumber',
+          'rewardId',
+          'rewardTitle',
+          'coinCost',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'customerId',
+          'registrationNumber',
+          'rewardId',
+          'rewardTitle',
+          'coinCost',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 && data.customerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.registrationNumber is string && data.registrationNumber.size() >= 6 && data.registrationNumber.size() <= 24 && data.registrationNumber.matches('^HS-[0-9]{4,8}$') &&
+        data.rewardId is string && data.rewardId.size() >= 1 && data.rewardId.size() <= 128 && data.rewardId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.rewardTitle is string && data.rewardTitle.size() >= 2 && data.rewardTitle.size() <= 120 &&
+        data.coinCost is int && data.coinCost >= 1 && data.coinCost <= 100000 &&
+        data.status is string && data.status in ['pending', 'delivered', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Admins lookup collection
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, write: if false;
+    }
+
+    // Customers PII & Moedas Happy Balance
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isVerifiedUser() && (isOwner(customerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().uid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(customerId) &&
+        isVerifiedUser() &&
+        isOwner(customerId) &&
+        isValidCustomer(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().happyCoins == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(customerId) &&
+        isVerifiedUser() &&
+        isValidCustomer(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().cpf == existing().cpf &&
+        incoming().registrationNumber == existing().registrationNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(customerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'address', 'phone', 'updatedAt']) &&
+            incoming().happyCoins == existing().happyCoins
+          ) ||
+          (
+            isOwner(customerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['happyCoins', 'updatedAt']) &&
+            incoming().happyCoins >= 0 &&
+            incoming().happyCoins < existing().happyCoins
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['happyCoins', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Clube Happy Rewards Catalog
+    match /rewards/{rewardId} {
+      allow get: if isValidId(rewardId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+
+      allow create: if isValidId(rewardId) &&
+        isAdmin() &&
+        isValidReward(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(rewardId) &&
+        isAdmin() &&
+        isValidReward(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'coinCost', 'active', 'updatedAt']);
+
+      allow delete: if isValidId(rewardId) && isAdmin();
+    }
+
+    // Clube Happy Redemptions
+    match /redemptions/{redemptionId} {
+      allow get: if isValidId(redemptionId) && isVerifiedUser() && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().customerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(redemptionId) &&
+        isVerifiedUser() &&
+        isValidRedemption(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/rewards/$(incoming().rewardId)) &&
+        get(/databases/$(database)/documents/rewards/$(incoming().rewardId)).data.active == true &&
+        incoming().coinCost == get(/databases/$(database)/documents/rewards/$(incoming().rewardId)).data.coinCost &&
+        exists(/databases/$(database)/documents/customers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.registrationNumber == incoming().registrationNumber &&
+        get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.happyCoins >= incoming().coinCost &&
+        getAfter(/databases/$(database)/documents/customers/$(request.auth.uid)).data.happyCoins ==
+          get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.happyCoins - incoming().coinCost;
+
+      allow update: if isValidId(redemptionId) &&
+        isAdmin() &&
+        isValidRedemption(incoming()) &&
+        existing().status == 'pending' &&
+        incoming().customerId == existing().customerId &&
+        incoming().registrationNumber == existing().registrationNumber &&
+        incoming().rewardId == existing().rewardId &&
+        incoming().rewardTitle == existing().rewardTitle &&
+        incoming().coinCost == existing().coinCost &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

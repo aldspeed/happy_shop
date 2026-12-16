@@ -1,0 +1,6 @@
+{
+  "name": "Happy Shop",
+  "description": "Loja de capinhas e acessórios para celulares e tablets em Barueri - SP, com ofertas da semana, notícias de tecnologia, Clube Happy de recompensas e cadastro de fidelidade.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
