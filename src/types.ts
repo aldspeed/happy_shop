@@ -3,6 +3,7 @@ export type TabId = 'inicio' | 'ofertas' | 'clube' | 'cadastro';
 export interface CustomerProfile {
   uid: string;
   fullName: string;
+  email?: string;
   address: string;
   phone: string;
   cpf: string;

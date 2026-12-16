@@ -44,13 +44,18 @@ export function isValidPhoneBR(value: string): boolean {
   return digits.length === 10 || digits.length === 11;
 }
 
-export function generateRegistrationNumber(seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) % 900000;
+export function generateRegistrationNumber(cpf: string): string {
+  const digits = cpf.replace(/\D/g, '');
+  let hash = 5381;
+  for (let i = 0; i < digits.length; i++) {
+    hash = (hash * 33 + digits.charCodeAt(i)) % 900000;
   }
   const suffix = String(100000 + Math.abs(hash)).slice(0, 6);
   return `HS-${suffix}`;
+}
+
+export function isValidEmail(email: string): boolean {
+  return /^[^ @]+@[^ @]+\.[^ @]+$/.test(email.trim());
 }
 
 export function formatBRL(value: number): string {

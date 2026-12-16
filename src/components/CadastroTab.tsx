@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
 import { Check, Coins, Copy, LogOut, Save, UserCheck } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { CustomerProfile, TabId } from '../types';
@@ -9,6 +20,7 @@ import {
   formatPhoneBR,
   generateRegistrationNumber,
   isValidCPF,
+  isValidEmail,
   isValidPhoneBR,
 } from '../utils/validators';
 import { BrandLogo } from './BrandLogo';
@@ -16,6 +28,8 @@ import { BrandLogo } from './BrandLogo';
 interface CadastroTabProps {
   user: User | null;
   customer: CustomerProfile | null;
+  customerLoading: boolean;
+  onCustomerSaved: (profile: CustomerProfile) => void;
   onSignIn: () => Promise<User | null>;
   onSignOut: () => Promise<void>;
   onNavigateTab: (tab: TabId) => void;
@@ -24,11 +38,14 @@ interface CadastroTabProps {
 export const CadastroTab: React.FC<CadastroTabProps> = ({
   user,
   customer,
+  customerLoading,
+  onCustomerSaved,
   onSignIn,
   onSignOut,
   onNavigateTab,
 }) => {
   const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [cpf, setCpf] = useState('');
@@ -38,22 +55,37 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
 
+  // Puxa automaticamente todos os dados do cliente quando logado com conta Google/Gmail
   useEffect(() => {
     if (customer) {
       setFullName(customer.fullName);
+      setEmail(customer.email || user?.email || '');
       setAddress(customer.address);
       setPhone(customer.phone);
       setCpf(customer.cpf);
-    } else if (user?.displayName && !fullName) {
-      setFullName(user.displayName);
+      return;
     }
-  }, [customer, user?.displayName]);
+
+    if (user) {
+      if (user.displayName && !fullName) {
+        setFullName(user.displayName);
+      }
+      if (user.email && !email) {
+        setEmail(user.email);
+      }
+    }
+  }, [customer, user?.uid, user?.displayName, user?.email]);
 
   const handleGoogleConnect = async () => {
     setFormError(null);
     const connectedUser = await onSignIn();
-    if (connectedUser?.displayName && !fullName) {
-      setFullName(connectedUser.displayName);
+    if (connectedUser) {
+      if (connectedUser.displayName && !fullName) {
+        setFullName(connectedUser.displayName);
+      }
+      if (connectedUser.email && !email) {
+        setEmail(connectedUser.email);
+      }
     }
   };
 
@@ -74,12 +106,17 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
     setFormSuccess(null);
 
     const cleanName = fullName.trim();
+    const cleanEmail = email.trim().toLowerCase();
     const cleanAddress = address.trim();
     const cleanPhone = phone.trim();
     const cleanCpf = cpf.trim();
 
     if (cleanName.length < 3 || cleanName.length > 120) {
       setFormError('Informe seu nome completo (mínimo 3 caracteres).');
+      return;
+    }
+    if (!isValidEmail(cleanEmail) || cleanEmail.length > 160) {
+      setFormError('Informe um e-mail válido.');
       return;
     }
     if (cleanAddress.length < 5 || cleanAddress.length > 220) {
@@ -103,49 +140,90 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
       }
       if (!activeUser) {
         setFormError(
-          'Conecte sua conta Google para salvar seu cadastro e gerar seu número de Moedas Happy.',
+          'Conecte sua conta Google para salvar seu cadastro e manter seu código permanente.',
         );
         return;
       }
 
-      if (customer) {
-        const customerRef = doc(db, 'customers', activeUser.uid);
+      // Verifica no servidor se já existe cadastro pelo UID ou pelo e-mail Gmail antes de gravar
+      const uidRef = doc(db, 'customers', activeUser.uid);
+      const uidSnap = await getDoc(uidRef);
+
+      let existingProfile: CustomerProfile | null = null;
+      let existingDocId = activeUser.uid;
+
+      if (uidSnap.exists()) {
+        existingProfile = uidSnap.data() as CustomerProfile;
+      } else if (activeUser.email) {
+        const emailQ = query(
+          collection(db, 'customers'),
+          where('email', '==', activeUser.email.toLowerCase()),
+          limit(1),
+        );
+        const emailSnap = await getDocs(emailQ);
+        if (!emailSnap.empty) {
+          existingProfile = emailSnap.docs[0].data() as CustomerProfile;
+          existingDocId = emailSnap.docs[0].id;
+        }
+      }
+
+      if (existingProfile) {
+        const targetRef = doc(db, 'customers', existingDocId);
         try {
-          await updateDoc(customerRef, {
+          await updateDoc(targetRef, {
             fullName: cleanName.slice(0, 120),
+            email: cleanEmail.slice(0, 160),
             address: cleanAddress.slice(0, 220),
             phone: cleanPhone.slice(0, 20),
             updatedAt: serverTimestamp(),
           });
-          setFormSuccess('Dados de cadastro atualizados com sucesso.');
+          onCustomerSaved({
+            ...existingProfile,
+            fullName: cleanName.slice(0, 120),
+            email: cleanEmail.slice(0, 160),
+            address: cleanAddress.slice(0, 220),
+            phone: cleanPhone.slice(0, 20),
+          });
+          setFormSuccess(
+            `Dados atualizados! Seu código permanente vinculado ao CPF ${existingProfile.cpf} é ${existingProfile.registrationNumber}.`,
+          );
         } catch (error) {
+          setFormError(
+            'Não foi possível atualizar seu cadastro no momento. Tente novamente.',
+          );
           handleFirestoreError(
             error,
             OperationType.UPDATE,
-            `customers/${activeUser.uid}`,
+            `customers/${existingDocId}`,
           );
         }
       } else {
-        const regNumber = generateRegistrationNumber(
-          `${activeUser.uid}-${cleanCpf}-${Date.now()}`,
-        );
-        const customerRef = doc(db, 'customers', activeUser.uid);
+        const regNumber = generateRegistrationNumber(cleanCpf);
+        const newProfile: CustomerProfile = {
+          uid: activeUser.uid,
+          fullName: cleanName.slice(0, 120),
+          email: cleanEmail.slice(0, 160),
+          address: cleanAddress.slice(0, 220),
+          phone: cleanPhone.slice(0, 20),
+          cpf: cleanCpf.slice(0, 14),
+          registrationNumber: regNumber,
+          happyCoins: 0,
+        };
+
         try {
-          await setDoc(customerRef, {
-            uid: activeUser.uid,
-            fullName: cleanName.slice(0, 120),
-            address: cleanAddress.slice(0, 220),
-            phone: cleanPhone.slice(0, 20),
-            cpf: cleanCpf.slice(0, 14),
-            registrationNumber: regNumber,
-            happyCoins: 0,
+          await setDoc(uidRef, {
+            ...newProfile,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+          onCustomerSaved(newProfile);
           setFormSuccess(
-            `Cadastro concluído! Seu número para acúmulo de Moedas Happy é ${regNumber}.`,
+            `Cadastro concluído! Seu número permanente vinculado ao CPF é ${regNumber}.`,
           );
         } catch (error) {
+          setFormError(
+            'Não foi possível salvar seu cadastro. Verifique os dados informados e tente novamente.',
+          );
           handleFirestoreError(
             error,
             OperationType.CREATE,
@@ -153,6 +231,8 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
           );
         }
       }
+    } catch (error) {
+      console.error('Erro no envio do cadastro:', error);
     } finally {
       setSubmitting(false);
     }
@@ -168,7 +248,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
             Cadastro de Cliente
           </h1>
           <p className="text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed">
-            Preencha seus dados para receber seu número exclusivo de cadastro e acumular Moedas Happy em todas as compras na loja.
+            Preencha seus dados para gerar seu número permanente vinculado ao CPF e acumular Moedas Happy em suas compras na loja.
           </p>
         </div>
 
@@ -220,10 +300,10 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         <div className="bg-sky-50 border border-sky-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-base font-bold text-slate-900">
-              Conecte sua conta Google para cadastrar e salvar seu acesso
+              Conecte sua conta Gmail para cadastrar ou puxar seus dados
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Sua sessão permanece conectada automaticamente mesmo após fechar o aplicativo, mantendo seu número e saldo de Moedas Happy sempre prontos.
+              Ao entrar com sua conta Google, seus dados cadastrais, código vinculado ao CPF e saldo de Moedas Happy são carregados automaticamente e mantidos salvos mesmo ao fechar o app.
             </p>
           </div>
           <button
@@ -236,13 +316,19 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         </div>
       )}
 
-      {/* Cartão de Número de Cadastro após confirmação */}
+      {customerLoading && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 text-sm text-slate-600">
+          Carregando seus dados cadastrais...
+        </div>
+      )}
+
+      {/* Cartão Permanente de Número de Cadastro vinculado ao CPF */}
       {customer && (
         <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-400">
               <UserCheck className="w-4 h-4" aria-hidden="true" />
-              <span>Cadastro Ativo na Happy Shop</span>
+              <span>Cadastro Permanente Ativo · CPF {customer.cpf}</span>
             </div>
             <p className="text-xs text-slate-400">
               Número de cadastro para acúmulo de Moedas Happy
@@ -295,7 +381,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div className="sm:col-span-2">
+          <div>
             <label
               htmlFor="cadastro-nome"
               className="block text-xs font-semibold text-slate-700 mb-1.5"
@@ -310,6 +396,25 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
               placeholder="Ex: Maria Clara Oliveira"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
+              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="cadastro-email"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
+              E-mail
+            </label>
+            <input
+              id="cadastro-email"
+              type="email"
+              required
+              maxLength={160}
+              placeholder="seuemail@gmail.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
             />
           </div>
@@ -377,7 +482,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
           <p className="text-xs text-slate-500 leading-relaxed">
             {customer
               ? 'Seu CPF e número de cadastro são permanentes. Sua conta Google permanece conectada mesmo após fechar o app.'
-              : 'Você pode preencher os dados e finalizar usando sua conta Google — o acesso fica salvo automaticamente.'}
+              : 'Seu número de cadastro será gerado de forma permanente e vinculado ao seu CPF e e-mail.'}
           </p>
           <button
             type="submit"
@@ -415,7 +520,11 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
                 Saldo de Moedas Happy
               </h2>
               <p className="text-sm text-slate-600">
-                Informe o número <span className="font-mono-tabular font-semibold text-slate-900">{customer.registrationNumber}</span> no caixa da loja para somar novas moedas.
+                Informe o número{' '}
+                <span className="font-mono-tabular font-semibold text-slate-900">
+                  {customer.registrationNumber}
+                </span>{' '}
+                no caixa da loja para somar novas moedas.
               </p>
             </div>
 

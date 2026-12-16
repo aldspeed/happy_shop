@@ -18,6 +18,13 @@
           "minLength": 3,
           "maxLength": 120
         },
+        "email": {
+          "type": "string",
+          "description": "Customer email address (used for Gmail auto-lookup).",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^ @]+@[^ @]+\\.[^ @]+$"
+        },
         "address": {
           "type": "string",
           "description": "Customer residential or delivery address.",
@@ -63,6 +70,7 @@
       "required": [
         "uid",
         "fullName",
+        "email",
         "address",
         "phone",
         "cpf",

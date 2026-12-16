@@ -5,7 +5,15 @@ import {
   signOut,
   User,
 } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  where,
+} from 'firebase/firestore';
 import { CadastroTab } from './components/CadastroTab';
 import { ClubeHappyTab } from './components/ClubeHappyTab';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -31,6 +39,7 @@ function HappyShopApp() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+  const [customerLoading, setCustomerLoading] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -43,26 +52,66 @@ function HappyShopApp() {
   useEffect(() => {
     if (!authReady || !user || !user.emailVerified) {
       setCustomer(null);
+      setCustomerLoading(false);
       return;
     }
 
+    let cancelled = false;
+    setCustomerLoading(true);
     const customerPath = `customers/${user.uid}`;
+
     const unsubscribe = onSnapshot(
       doc(db, 'customers', user.uid),
-      (snapshot) => {
+      async (snapshot) => {
+        if (cancelled) return;
         if (snapshot.exists()) {
           setCustomer(snapshot.data() as CustomerProfile);
+          setCustomerLoading(false);
+          return;
+        }
+
+        // Se não existir pelo UID atual, busca automaticamente pelo e-mail da conta Gmail
+        if (user.email) {
+          try {
+            const emailQuery = query(
+              collection(db, 'customers'),
+              where('email', '==', user.email.toLowerCase()),
+              limit(1),
+            );
+            const emailSnap = await getDocs(emailQuery);
+            if (!cancelled) {
+              if (!emailSnap.empty) {
+                setCustomer(emailSnap.docs[0].data() as CustomerProfile);
+              } else {
+                setCustomer(null);
+              }
+            }
+          } catch (error) {
+            if (!cancelled) {
+              setCustomer(null);
+            }
+            console.error('Erro ao buscar cadastro por e-mail:', error);
+          } finally {
+            if (!cancelled) {
+              setCustomerLoading(false);
+            }
+          }
         } else {
           setCustomer(null);
+          setCustomerLoading(false);
         }
       },
       (error) => {
+        setCustomerLoading(false);
         handleFirestoreError(error, OperationType.GET, customerPath);
       },
     );
 
-    return unsubscribe;
-  }, [authReady, user?.uid, user?.emailVerified]);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [authReady, user?.uid, user?.email, user?.emailVerified]);
 
   const handleSignIn = async (): Promise<User | null> => {
     try {
@@ -117,6 +166,8 @@ function HappyShopApp() {
           <CadastroTab
             user={user}
             customer={customer}
+            customerLoading={customerLoading}
+            onCustomerSaved={setCustomer}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onNavigateTab={handleTabChange}
