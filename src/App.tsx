@@ -31,6 +31,18 @@ import {
 } from './lib/firebase';
 import { CustomerProfile, StoreProduct, TabId } from './types';
 
+const LOCAL_CUSTOMER_KEY = 'happy_shop_local_customer_v1';
+
+function loadLocalCustomer(): CustomerProfile | null {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_CUSTOMER_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as CustomerProfile;
+  } catch {
+    return null;
+  }
+}
+
 function HappyShopApp() {
   const [activeTab, setActiveTab] = useState<TabId>('inicio');
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(
@@ -39,6 +51,9 @@ function HappyShopApp() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+  const [localCustomer, setLocalCustomer] = useState<CustomerProfile | null>(
+    () => loadLocalCustomer(),
+  );
   const [customerLoading, setCustomerLoading] = useState(false);
 
   useEffect(() => {
@@ -127,14 +142,37 @@ function HappyShopApp() {
   };
 
   const handleSignOut = async () => {
-    await signOut(auth);
-    setCustomer(null);
+    if (user) {
+      await signOut(auth);
+      setCustomer(null);
+    } else {
+      window.localStorage.removeItem(LOCAL_CUSTOMER_KEY);
+      setLocalCustomer(null);
+    }
+  };
+
+  const handleCustomerSaved = (profile: CustomerProfile) => {
+    if (user) {
+      setCustomer(profile);
+    } else {
+      try {
+        window.localStorage.setItem(
+          LOCAL_CUSTOMER_KEY,
+          JSON.stringify(profile),
+        );
+      } catch {
+        // ignore storage quota errors
+      }
+      setLocalCustomer(profile);
+    }
   };
 
   const handleTabChange = (tab: TabId) => {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const activeCustomer = user ? customer : localCustomer;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
@@ -157,7 +195,7 @@ function HappyShopApp() {
           <ClubeHappyTab
             user={user}
             authReady={authReady}
-            customer={customer}
+            customer={activeCustomer}
             onNavigateTab={handleTabChange}
             onSignIn={async () => {
               await handleSignIn();
@@ -167,9 +205,9 @@ function HappyShopApp() {
         {activeTab === 'cadastro' && (
           <CadastroTab
             user={user}
-            customer={customer}
+            customer={activeCustomer}
             customerLoading={customerLoading}
-            onCustomerSaved={setCustomer}
+            onCustomerSaved={handleCustomerSaved}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onNavigateTab={handleTabChange}

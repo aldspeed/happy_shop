@@ -127,18 +127,50 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
 
     setSubmitting(true);
     try {
-      let activeUser = user;
-      if (!activeUser) {
-        const signInResult = await onSignIn();
-        activeUser = signInResult.user;
-        if (!activeUser) {
-          setFormError(
-            signInResult.errorMessage ||
-              'Conecte sua conta Google para salvar seu cadastro e manter seu código permanente.',
-          );
-          return;
+      // Se não estiver logado no Google, permite o cadastro direto com qualquer conta/e-mail
+      if (!user) {
+        const storageKey = 'happy_shop_local_accounts_v1';
+        let savedAccounts: Record<string, CustomerProfile> = {};
+        try {
+          const raw = window.localStorage.getItem(storageKey);
+          if (raw) {
+            savedAccounts = JSON.parse(raw) as Record<string, CustomerProfile>;
+          }
+        } catch {
+          savedAccounts = {};
         }
+
+        const existingLocal = savedAccounts[cleanEmail] || customer;
+        const regNumber =
+          existingLocal?.registrationNumber ||
+          generateRegistrationNumber(cleanEmail);
+
+        const localProfile: CustomerProfile = {
+          uid: existingLocal?.uid || `local-${regNumber.toLowerCase()}`,
+          fullName: cleanName.slice(0, 120),
+          email: cleanEmail.slice(0, 160),
+          phone: cleanPhone.slice(0, 20),
+          registrationNumber: regNumber,
+          happyCoins: existingLocal?.happyCoins ?? 0,
+        };
+
+        savedAccounts[cleanEmail] = localProfile;
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(savedAccounts));
+        } catch {
+          // ignore storage quota errors
+        }
+
+        onCustomerSaved(localProfile);
+        setFormSuccess(
+          existingLocal
+            ? `Dados atualizados! Seu código permanente de cliente é ${regNumber}.`
+            : `Cadastro concluído! Seu número permanente para acúmulo de Moedas Happy é ${regNumber}.`,
+        );
+        return;
       }
+
+      const activeUser = user;
 
       const uidRef = doc(db, 'customers', activeUser.uid);
       const uidSnap = await getDoc(uidRef);
@@ -242,14 +274,21 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
           </p>
         </div>
 
-        {user ? (
+        {user || customer ? (
           <div className="flex items-center gap-3 self-start sm:self-auto">
             <span className="text-xs text-slate-600 truncate max-w-[200px]">
-              Conectado: {user.email}
+              Conectado: {user?.email || customer?.email}
             </span>
             <button
               type="button"
-              onClick={() => void onSignOut()}
+              onClick={() => {
+                setFullName('');
+                setEmail('');
+                setPhone('');
+                setFormSuccess(null);
+                setFormError(null);
+                void onSignOut();
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -288,32 +327,10 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         )}
       </div>
 
-      {/* Destaque de login/cadastro com conta Google quando desconectado */}
-      {!user && (
-        <div className="bg-sky-50 border border-sky-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-base font-bold text-slate-900">
-              Conecte sua conta Gmail para cadastrar ou puxar seus dados
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Ao entrar com sua conta Google, seus dados cadastrais, código de cliente e saldo de Moedas Happy são carregados automaticamente e mantidos salvos mesmo ao fechar o app.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={connectingGoogle}
-            onClick={() => void handleGoogleConnect()}
-            className="inline-flex items-center justify-center gap-2.5 px-5 py-2.5 text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-          >
-            <span>{connectingGoogle ? 'Conectando...' : 'Entrar com conta Google'}</span>
-          </button>
-        </div>
-      )}
-
       {user && !customer && !customerLoading && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 text-sm text-emerald-900">
           Conta Google conectada ({user.email}). Informe seu telefone e clique em{' '}
-          <span className="font-semibold">Concluir Cadastro e Gerar Número</span> para gerar seu código permanente.
+          <span className="font-semibold">Cadastrar</span> para gerar seu código permanente.
         </div>
       )}
 
@@ -443,8 +460,8 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-xs text-slate-500 leading-relaxed">
             {customer
-              ? 'Seu número de cadastro é permanente. Sua conta Google permanece conectada mesmo após fechar o app.'
-              : 'Seu número de cadastro será gerado de forma permanente e vinculado à sua conta.'}
+              ? 'Seu número de cadastro é permanente e permanece salvo mesmo após fechar o app.'
+              : 'Você pode se cadastrar com qualquer e-mail abaixo ou usar sua conta Google no botão acima.'}
           </p>
           <button
             type="submit"
@@ -456,9 +473,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
               ? 'Salvando...'
               : customer
                 ? 'Atualizar Dados'
-                : user
-                  ? 'Concluir Cadastro e Gerar Número'
-                  : 'Cadastrar com Google e Gerar Número'}
+                : 'Cadastrar'}
           </button>
         </div>
       </form>
