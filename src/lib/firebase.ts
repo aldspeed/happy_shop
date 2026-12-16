@@ -15,19 +15,33 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export async function ensureAuthPersistence(): Promise<void> {
-  try {
-    await setPersistence(auth, browserLocalPersistence);
-  } catch {
-    try {
-      await setPersistence(auth, indexedDBLocalPersistence);
-    } catch (error) {
-      console.error('Não foi possível configurar persistência local:', error);
-    }
+void setPersistence(auth, browserLocalPersistence).catch(() =>
+  setPersistence(auth, indexedDBLocalPersistence).catch((error) => {
+    console.error('Não foi possível configurar persistência local:', error);
+  }),
+);
+
+export function formatAuthError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+
+  switch (code) {
+    case 'auth/popup-blocked':
+      return 'O navegador bloqueou a janela do Google. Permita pop-ups para este endereço e tente novamente.';
+    case 'auth/popup-closed-by-user':
+      return 'A janela de login do Google foi fechada antes da conclusão. Tente novamente.';
+    case 'auth/cancelled-popup-request':
+      return 'Uma janela de login já está aberta. Conclua ou feche a janela anterior.';
+    case 'auth/unauthorized-domain':
+      return `O domínio atual (${window.location.hostname}) precisa estar autorizado no Firebase Authentication.`;
+    case 'auth/network-request-failed':
+      return 'Falha de conexão com a internet ao tentar entrar com o Google.';
+    default:
+      return `Não foi possível entrar com a conta Google${code ? ` (${code})` : ''}.`;
   }
 }
-
-void ensureAuthPersistence();
 
 export const ADMIN_EMAIL = 'aldspeed@gmail.com';
 

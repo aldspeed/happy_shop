@@ -30,7 +30,7 @@ interface CadastroTabProps {
   customer: CustomerProfile | null;
   customerLoading: boolean;
   onCustomerSaved: (profile: CustomerProfile) => void;
-  onSignIn: () => Promise<User | null>;
+  onSignIn: () => Promise<{ user: User | null; errorMessage?: string }>;
   onSignOut: () => Promise<void>;
   onNavigateTab: (tab: TabId) => void;
 }
@@ -51,6 +51,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
   const [cpf, setCpf] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
+  const [connectingGoogle, setConnectingGoogle] = useState(false);
   const [copied, setCopied] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
@@ -78,14 +79,22 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
 
   const handleGoogleConnect = async () => {
     setFormError(null);
-    const connectedUser = await onSignIn();
-    if (connectedUser) {
-      if (connectedUser.displayName && !fullName) {
-        setFullName(connectedUser.displayName);
+    setFormSuccess(null);
+    setConnectingGoogle(true);
+    try {
+      const { user: connectedUser, errorMessage } = await onSignIn();
+      if (connectedUser) {
+        if (connectedUser.displayName && !fullName) {
+          setFullName(connectedUser.displayName);
+        }
+        if (connectedUser.email && !email) {
+          setEmail(connectedUser.email);
+        }
+      } else if (errorMessage) {
+        setFormError(errorMessage);
       }
-      if (connectedUser.email && !email) {
-        setEmail(connectedUser.email);
-      }
+    } finally {
+      setConnectingGoogle(false);
     }
   };
 
@@ -136,13 +145,15 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
     try {
       let activeUser = user;
       if (!activeUser) {
-        activeUser = await onSignIn();
-      }
-      if (!activeUser) {
-        setFormError(
-          'Conecte sua conta Google para salvar seu cadastro e manter seu código permanente.',
-        );
-        return;
+        const signInResult = await onSignIn();
+        activeUser = signInResult.user;
+        if (!activeUser) {
+          setFormError(
+            signInResult.errorMessage ||
+              'Conecte sua conta Google para salvar seu cadastro e manter seu código permanente.',
+          );
+          return;
+        }
       }
 
       // Verifica no servidor se já existe cadastro pelo UID ou pelo e-mail Gmail antes de gravar
@@ -269,8 +280,9 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         ) : (
           <button
             type="button"
+            disabled={connectingGoogle}
             onClick={() => void handleGoogleConnect()}
-            className="self-start sm:self-auto inline-flex items-center gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="self-start sm:self-auto inline-flex items-center gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -290,7 +302,9 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
               />
             </svg>
-            <span>Cadastrar com conta Google</span>
+            <span>
+              {connectingGoogle ? 'Conectando...' : 'Cadastrar com conta Google'}
+            </span>
           </button>
         )}
       </div>
@@ -308,11 +322,19 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
           </div>
           <button
             type="button"
+            disabled={connectingGoogle}
             onClick={() => void handleGoogleConnect()}
-            className="inline-flex items-center justify-center gap-2.5 px-5 py-2.5 text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2.5 px-5 py-2.5 text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
-            <span>Entrar com conta Google</span>
+            <span>{connectingGoogle ? 'Conectando...' : 'Entrar com conta Google'}</span>
           </button>
+        </div>
+      )}
+
+      {user && !customer && !customerLoading && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 text-sm text-emerald-900">
+          Conta Google conectada ({user.email}). Complete os campos abaixo e clique em{' '}
+          <span className="font-semibold">Concluir Cadastro e Gerar Número</span> para vincular seu CPF.
         </div>
       )}
 

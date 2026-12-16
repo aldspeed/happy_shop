@@ -24,7 +24,7 @@ import { WeeklyOffersTab } from './components/WeeklyOffersTab';
 import {
   auth,
   db,
-  ensureAuthPersistence,
+  formatAuthError,
   googleProvider,
   handleFirestoreError,
   OperationType,
@@ -113,14 +113,16 @@ function HappyShopApp() {
     };
   }, [authReady, user?.uid, user?.email, user?.emailVerified]);
 
-  const handleSignIn = async (): Promise<User | null> => {
+  const handleSignIn = async (): Promise<{
+    user: User | null;
+    errorMessage?: string;
+  }> => {
     try {
-      await ensureAuthPersistence();
       const result = await signInWithPopup(auth, googleProvider);
-      return result.user;
+      return { user: result.user };
     } catch (error) {
       console.error('Erro ao autenticar com Google:', error);
-      return null;
+      return { user: null, errorMessage: formatAuthError(error) };
     }
   };
 
