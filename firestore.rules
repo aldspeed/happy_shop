@@ -50,9 +50,7 @@ service cloud.firestore {
           'uid',
           'fullName',
           'email',
-          'address',
           'phone',
-          'cpf',
           'registrationNumber',
           'happyCoins',
           'createdAt',
@@ -62,9 +60,7 @@ service cloud.firestore {
           'uid',
           'fullName',
           'email',
-          'address',
           'phone',
-          'cpf',
           'registrationNumber',
           'happyCoins',
           'createdAt',
@@ -73,9 +69,7 @@ service cloud.firestore {
         data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_-]+$') &&
         data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 120 &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^ @]+@[^ @]+\\.[^ @]+$') &&
-        data.address is string && data.address.size() >= 5 && data.address.size() <= 220 &&
         data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 20 && data.phone.matches('^[0-9() +-]+$') &&
-        data.cpf is string && data.cpf.size() >= 11 && data.cpf.size() <= 14 && data.cpf.matches('^[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{2}$') &&
         data.registrationNumber is string && data.registrationNumber.size() >= 6 && data.registrationNumber.size() <= 24 && data.registrationNumber.matches('^HS-[0-9]{4,8}$') &&
         data.happyCoins is int && data.happyCoins >= 0 && data.happyCoins <= 1000000 &&
         data.createdAt is timestamp &&
@@ -175,14 +169,13 @@ service cloud.firestore {
         isVerifiedUser() &&
         isValidCustomer(incoming()) &&
         incoming().uid == existing().uid &&
-        incoming().cpf == existing().cpf &&
         incoming().registrationNumber == existing().registrationNumber &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
           (
             (isOwner(customerId) || existing().email == request.auth.token.email) &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'address', 'phone', 'updatedAt']) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'phone', 'updatedAt']) &&
             incoming().happyCoins == existing().happyCoins
           ) ||
           (

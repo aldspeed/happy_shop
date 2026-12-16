@@ -2,7 +2,7 @@
   "entities": {
     "Customer": {
       "title": "Customer",
-      "description": "Registered Happy Shop loyalty club member with personal contact details, unique registration number, and Moedas Happy balance.",
+      "description": "Registered Happy Shop loyalty club member with contact details, unique registration number, and Moedas Happy balance.",
       "type": "object",
       "properties": {
         "uid": {
@@ -10,7 +10,7 @@
           "description": "Firebase Auth UID of the customer.",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^[a-zA-Z0-9_-]+$"
         },
         "fullName": {
           "type": "string",
@@ -25,25 +25,12 @@
           "maxLength": 160,
           "pattern": "^[^ @]+@[^ @]+\\.[^ @]+$"
         },
-        "address": {
-          "type": "string",
-          "description": "Customer residential or delivery address.",
-          "minLength": 5,
-          "maxLength": 220
-        },
         "phone": {
           "type": "string",
           "description": "Customer phone or WhatsApp number.",
           "minLength": 10,
           "maxLength": 20,
-          "pattern": "^[0-9()\\s+\\-]+$"
-        },
-        "cpf": {
-          "type": "string",
-          "description": "Customer Brazilian CPF identifier.",
-          "minLength": 11,
-          "maxLength": 14,
-          "pattern": "^\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}$"
+          "pattern": "^[0-9() +-]+$"
         },
         "registrationNumber": {
           "type": "string",
@@ -71,9 +58,7 @@
         "uid",
         "fullName",
         "email",
-        "address",
         "phone",
-        "cpf",
         "registrationNumber",
         "happyCoins",
         "createdAt",
@@ -142,7 +127,7 @@
           "description": "UID of the customer redeeming the reward.",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^[a-zA-Z0-9_-]+$"
         },
         "registrationNumber": {
           "type": "string",
@@ -156,7 +141,7 @@
           "description": "Document ID of the redeemed reward.",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^[a-zA-Z0-9_-]+$"
         },
         "rewardTitle": {
           "type": "string",
@@ -201,7 +186,7 @@
       "schema": {
         "$ref": "#/entities/Customer"
       },
-      "description": "Stores private customer registration profiles, registration numbers, and Moedas Happy balances keyed by Firebase Auth UID."
+      "description": "Stores customer registration profiles, registration numbers, and Moedas Happy balances keyed by Firebase Auth UID."
     },
     "/rewards/{rewardId}": {
       "schema": {

@@ -16,10 +16,8 @@ import { Check, Coins, Copy, LogOut, Save, UserCheck } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { CustomerProfile, TabId } from '../types';
 import {
-  formatCPF,
   formatPhoneBR,
   generateRegistrationNumber,
-  isValidCPF,
   isValidEmail,
   isValidPhoneBR,
 } from '../utils/validators';
@@ -46,9 +44,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
 }) => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
-  const [cpf, setCpf] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [connectingGoogle, setConnectingGoogle] = useState(false);
@@ -61,9 +57,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
     if (customer) {
       setFullName(customer.fullName);
       setEmail(customer.email || user?.email || '');
-      setAddress(customer.address);
       setPhone(customer.phone);
-      setCpf(customer.cpf);
       return;
     }
 
@@ -116,9 +110,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
 
     const cleanName = fullName.trim();
     const cleanEmail = email.trim().toLowerCase();
-    const cleanAddress = address.trim();
     const cleanPhone = phone.trim();
-    const cleanCpf = cpf.trim();
 
     if (cleanName.length < 3 || cleanName.length > 120) {
       setFormError('Informe seu nome completo (mínimo 3 caracteres).');
@@ -128,16 +120,8 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
       setFormError('Informe um e-mail válido.');
       return;
     }
-    if (cleanAddress.length < 5 || cleanAddress.length > 220) {
-      setFormError('Informe seu endereço completo.');
-      return;
-    }
     if (!isValidPhoneBR(cleanPhone)) {
       setFormError('Informe um telefone ou WhatsApp válido com DDD.');
-      return;
-    }
-    if (!customer && !isValidCPF(cleanCpf)) {
-      setFormError('Informe um CPF válido com 11 dígitos.');
       return;
     }
 
@@ -156,7 +140,6 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         }
       }
 
-      // Verifica no servidor se já existe cadastro pelo UID ou pelo e-mail Gmail antes de gravar
       const uidRef = doc(db, 'customers', activeUser.uid);
       const uidSnap = await getDoc(uidRef);
 
@@ -184,7 +167,6 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
           await updateDoc(targetRef, {
             fullName: cleanName.slice(0, 120),
             email: cleanEmail.slice(0, 160),
-            address: cleanAddress.slice(0, 220),
             phone: cleanPhone.slice(0, 20),
             updatedAt: serverTimestamp(),
           });
@@ -192,11 +174,10 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
             ...existingProfile,
             fullName: cleanName.slice(0, 120),
             email: cleanEmail.slice(0, 160),
-            address: cleanAddress.slice(0, 220),
             phone: cleanPhone.slice(0, 20),
           });
           setFormSuccess(
-            `Dados atualizados! Seu código permanente vinculado ao CPF ${existingProfile.cpf} é ${existingProfile.registrationNumber}.`,
+            `Dados atualizados! Seu código permanente de cliente é ${existingProfile.registrationNumber}.`,
           );
         } catch (error) {
           setFormError(
@@ -209,14 +190,12 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
           );
         }
       } else {
-        const regNumber = generateRegistrationNumber(cleanCpf);
+        const regNumber = generateRegistrationNumber(cleanEmail || activeUser.uid);
         const newProfile: CustomerProfile = {
           uid: activeUser.uid,
           fullName: cleanName.slice(0, 120),
           email: cleanEmail.slice(0, 160),
-          address: cleanAddress.slice(0, 220),
           phone: cleanPhone.slice(0, 20),
-          cpf: cleanCpf.slice(0, 14),
           registrationNumber: regNumber,
           happyCoins: 0,
         };
@@ -229,7 +208,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
           });
           onCustomerSaved(newProfile);
           setFormSuccess(
-            `Cadastro concluído! Seu número permanente vinculado ao CPF é ${regNumber}.`,
+            `Cadastro concluído! Seu número permanente para acúmulo de Moedas Happy é ${regNumber}.`,
           );
         } catch (error) {
           setFormError(
@@ -259,7 +238,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
             Cadastro de Cliente
           </h1>
           <p className="text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed">
-            Preencha seus dados para gerar seu número permanente vinculado ao CPF e acumular Moedas Happy em suas compras na loja.
+            Preencha seus dados para gerar seu número exclusivo e acumular Moedas Happy em todas as compras na loja.
           </p>
         </div>
 
@@ -317,7 +296,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
               Conecte sua conta Gmail para cadastrar ou puxar seus dados
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Ao entrar com sua conta Google, seus dados cadastrais, código vinculado ao CPF e saldo de Moedas Happy são carregados automaticamente e mantidos salvos mesmo ao fechar o app.
+              Ao entrar com sua conta Google, seus dados cadastrais, código de cliente e saldo de Moedas Happy são carregados automaticamente e mantidos salvos mesmo ao fechar o app.
             </p>
           </div>
           <button
@@ -333,8 +312,8 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
 
       {user && !customer && !customerLoading && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 text-sm text-emerald-900">
-          Conta Google conectada ({user.email}). Complete os campos abaixo e clique em{' '}
-          <span className="font-semibold">Concluir Cadastro e Gerar Número</span> para vincular seu CPF.
+          Conta Google conectada ({user.email}). Informe seu telefone e clique em{' '}
+          <span className="font-semibold">Concluir Cadastro e Gerar Número</span> para gerar seu código permanente.
         </div>
       )}
 
@@ -344,13 +323,13 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         </div>
       )}
 
-      {/* Cartão Permanente de Número de Cadastro vinculado ao CPF */}
+      {/* Cartão Permanente de Número de Cadastro */}
       {customer && (
         <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-400">
               <UserCheck className="w-4 h-4" aria-hidden="true" />
-              <span>Cadastro Permanente Ativo · CPF {customer.cpf}</span>
+              <span>Cadastro Permanente Ativo</span>
             </div>
             <p className="text-xs text-slate-400">
               Número de cadastro para acúmulo de Moedas Happy
@@ -380,7 +359,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         </div>
       )}
 
-      {/* Formulário de Cadastro */}
+      {/* Formulário de Cadastro (Nome, E-mail, Telefone) */}
       <form
         onSubmit={(e) => void handleSubmit(e)}
         className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5"
@@ -403,7 +382,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
+          <div className="sm:col-span-2">
             <label
               htmlFor="cadastro-nome"
               className="block text-xs font-semibold text-slate-700 mb-1.5"
@@ -441,25 +420,6 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
             />
           </div>
 
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="cadastro-endereco"
-              className="block text-xs font-semibold text-slate-700 mb-1.5"
-            >
-              Endereço completo
-            </label>
-            <input
-              id="cadastro-endereco"
-              type="text"
-              required
-              maxLength={220}
-              placeholder="Rua, número, complemento, bairro e cidade"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
-            />
-          </div>
-
           <div>
             <label
               htmlFor="cadastro-telefone"
@@ -478,33 +438,13 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
               className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono-tabular placeholder:text-slate-400 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
             />
           </div>
-
-          <div>
-            <label
-              htmlFor="cadastro-cpf"
-              className="block text-xs font-semibold text-slate-700 mb-1.5"
-            >
-              CPF
-            </label>
-            <input
-              id="cadastro-cpf"
-              type="text"
-              required
-              maxLength={14}
-              disabled={Boolean(customer)}
-              placeholder="000.000.000-00"
-              value={cpf}
-              onChange={(e) => setCpf(formatCPF(e.target.value))}
-              className="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono-tabular placeholder:text-slate-400 disabled:opacity-60 focus:bg-white focus:outline-2 focus:outline-[#0284C7]"
-            />
-          </div>
         </div>
 
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-xs text-slate-500 leading-relaxed">
             {customer
-              ? 'Seu CPF e número de cadastro são permanentes. Sua conta Google permanece conectada mesmo após fechar o app.'
-              : 'Seu número de cadastro será gerado de forma permanente e vinculado ao seu CPF e e-mail.'}
+              ? 'Seu número de cadastro é permanente. Sua conta Google permanece conectada mesmo após fechar o app.'
+              : 'Seu número de cadastro será gerado de forma permanente e vinculado à sua conta.'}
           </p>
           <button
             type="submit"

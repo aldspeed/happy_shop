@@ -44,11 +44,11 @@ export function isValidPhoneBR(value: string): boolean {
   return digits.length === 10 || digits.length === 11;
 }
 
-export function generateRegistrationNumber(cpf: string): string {
-  const digits = cpf.replace(/\D/g, '');
+export function generateRegistrationNumber(identifier: string): string {
+  const normalized = identifier.trim().toLowerCase();
   let hash = 5381;
-  for (let i = 0; i < digits.length; i++) {
-    hash = (hash * 33 + digits.charCodeAt(i)) % 900000;
+  for (let i = 0; i < normalized.length; i++) {
+    hash = (hash * 33 + normalized.charCodeAt(i)) % 900000;
   }
   const suffix = String(100000 + Math.abs(hash)).slice(0, 6);
   return `HS-${suffix}`;
