@@ -16,6 +16,7 @@ import { WeeklyOffersTab } from './components/WeeklyOffersTab';
 import {
   auth,
   db,
+  ensureAuthPersistence,
   googleProvider,
   handleFirestoreError,
   OperationType,
@@ -65,6 +66,7 @@ function HappyShopApp() {
 
   const handleSignIn = async (): Promise<User | null> => {
     try {
+      await ensureAuthPersistence();
       const result = await signInWithPopup(auth, googleProvider);
       return result.user;
     } catch (error) {

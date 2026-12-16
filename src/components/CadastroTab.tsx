@@ -44,8 +44,18 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
       setAddress(customer.address);
       setPhone(customer.phone);
       setCpf(customer.cpf);
+    } else if (user?.displayName && !fullName) {
+      setFullName(user.displayName);
     }
-  }, [customer]);
+  }, [customer, user?.displayName]);
+
+  const handleGoogleConnect = async () => {
+    setFormError(null);
+    const connectedUser = await onSignIn();
+    if (connectedUser?.displayName && !fullName) {
+      setFullName(connectedUser.displayName);
+    }
+  };
 
   const handleCopyNumber = async () => {
     if (!customer) return;
@@ -164,8 +174,8 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
 
         {user ? (
           <div className="flex items-center gap-3 self-start sm:self-auto">
-            <span className="text-xs text-slate-600 truncate max-w-[180px]">
-              {user.email}
+            <span className="text-xs text-slate-600 truncate max-w-[200px]">
+              Conectado: {user.email}
             </span>
             <button
               type="button"
@@ -179,13 +189,52 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         ) : (
           <button
             type="button"
-            onClick={() => void onSignIn()}
-            className="self-start sm:self-auto px-4 py-2 text-xs font-semibold text-[#0284C7] bg-sky-50 hover:bg-sky-100 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={() => void handleGoogleConnect()}
+            className="self-start sm:self-auto inline-flex items-center gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Já sou cadastrado — Entrar com Google
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+              />
+            </svg>
+            <span>Cadastrar com conta Google</span>
           </button>
         )}
       </div>
+
+      {/* Destaque de login/cadastro com conta Google quando desconectado */}
+      {!user && (
+        <div className="bg-sky-50 border border-sky-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-slate-900">
+              Conecte sua conta Google para cadastrar e salvar seu acesso
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Sua sessão permanece conectada automaticamente mesmo após fechar o aplicativo, mantendo seu número e saldo de Moedas Happy sempre prontos.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleGoogleConnect()}
+            className="inline-flex items-center justify-center gap-2.5 px-5 py-2.5 text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>Entrar com conta Google</span>
+          </button>
+        </div>
+      )}
 
       {/* Cartão de Número de Cadastro após confirmação */}
       {customer && (
@@ -327,8 +376,8 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-xs text-slate-500 leading-relaxed">
             {customer
-              ? 'Seu CPF e número de cadastro são permanentes. Você pode atualizar nome, endereço e telefone quando precisar.'
-              : 'Ao concluir, vinculamos sua conta Google com segurança para proteger seu número de cadastro e suas Moedas Happy.'}
+              ? 'Seu CPF e número de cadastro são permanentes. Sua conta Google permanece conectada mesmo após fechar o app.'
+              : 'Você pode preencher os dados e finalizar usando sua conta Google — o acesso fica salvo automaticamente.'}
           </p>
           <button
             type="submit"
@@ -340,7 +389,9 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
               ? 'Salvando...'
               : customer
                 ? 'Atualizar Dados'
-                : 'Concluir Cadastro e Gerar Número'}
+                : user
+                  ? 'Concluir Cadastro e Gerar Número'
+                  : 'Cadastrar com Google e Gerar Número'}
           </button>
         </div>
       </form>
