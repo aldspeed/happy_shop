@@ -26,18 +26,22 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0F296D]/55 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="product-modal-title"
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-xl"
+        className="bg-white border-2 border-sky-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full bg-gradient-to-r from-[#EF4444] via-[#FACC15] via-[#22C55E] to-[#0284C7]"
+        />
         <div className="grid grid-cols-1 md:grid-cols-2 items-stretch">
-          <div className="aspect-[4/3] md:aspect-auto bg-slate-100">
+          <div className="aspect-[4/3] md:aspect-auto bg-sky-50">
             <SmartImage
               src={product.imageUrl}
               alt={product.name}
@@ -49,14 +53,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-start justify-between gap-4 mb-3">
-                <p className="text-xs font-medium text-slate-500">
+                <p className="text-xs font-bold text-[#0284C7]">
                   {product.category} · {product.compatibility}
                 </p>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Fechar detalhes do produto"
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-[#1E3A8A] rounded-lg hover:bg-sky-50 transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -64,7 +68,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
               <h3
                 id="product-modal-title"
-                className="text-xl font-bold text-slate-900 leading-snug mb-3"
+                className="text-xl font-bold text-[#1E3A8A] leading-snug mb-3"
               >
                 {product.name}
               </h3>
@@ -89,21 +93,21 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               </ul>
             </div>
 
-            <div className="pt-4 border-t border-slate-100">
+            <div className="pt-4 border-t border-sky-100">
               <div className="flex items-baseline justify-between mb-4">
                 <div>
                   <span className="text-xs text-slate-400 line-through font-mono-tabular block">
                     De {formatBRL(product.originalPrice)}
                   </span>
-                  <span className="text-2xl font-bold text-slate-900 font-mono-tabular">
+                  <span className="text-2xl font-extrabold text-[#0284C7] font-mono-tabular">
                     {formatBRL(product.promoPrice)}
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-semibold text-amber-700 block">
-                    -{discount}% na semana
+                  <span className="text-xs font-bold text-[#D97706] block">
+                    -{discount}% de desconto
                   </span>
-                  <span className="text-xs text-slate-500 font-mono-tabular">
+                  <span className="text-xs text-[#0369A1] font-mono-tabular font-medium">
                     +{product.coinsEarned} Moedas Happy
                   </span>
                 </div>
@@ -113,7 +117,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors shadow-xs"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
                 Reservar pelo WhatsApp

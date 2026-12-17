@@ -263,13 +263,13 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
       {/* Cabeçalho da aba com logo */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b-2 border-sky-200">
         <div className="space-y-3">
           <BrandLogo size="sm" />
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1E3A8A] tracking-tight">
             Cadastro de Cliente
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-700 max-w-xl leading-relaxed">
             Preencha seus dados para gerar seu número exclusivo e acumular Moedas Happy em todas as compras na loja.
           </p>
         </div>
@@ -342,13 +342,13 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
 
       {/* Cartão Permanente de Número de Cadastro */}
       {customer && (
-        <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="bg-gradient-to-r from-[#1E3A8A] via-[#0369A1] to-[#0284C7] border-2 border-[#FACC15] text-white rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-md">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-400">
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#FDE047]">
               <UserCheck className="w-4 h-4" aria-hidden="true" />
               <span>Cadastro Permanente Ativo</span>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-sky-100">
               Número de cadastro para acúmulo de Moedas Happy
             </p>
             <p className="text-2xl sm:text-3xl font-extrabold tracking-wide font-mono-tabular text-white">
@@ -359,7 +359,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
           <button
             type="button"
             onClick={() => void handleCopyNumber()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 bg-[#FACC15] hover:bg-[#FDE047] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             {copied ? (
               <>
@@ -379,7 +379,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
       {/* Formulário de Cadastro (Nome, E-mail, Telefone) */}
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5"
+        className="bg-white border-2 border-sky-200 rounded-2xl p-6 sm:p-8 space-y-5 shadow-sm"
       >
         {formError && (
           <div
@@ -482,23 +482,23 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
       {customer && (
         <section
           aria-labelledby="saldo-moedas-heading"
-          className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8"
+          className="bg-gradient-to-br from-sky-50 via-white to-[#FEF9C3]/75 border-2 border-sky-300 rounded-2xl p-6 sm:p-8 shadow-sm"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#0284C7]">
-                <Coins className="w-4 h-4 text-amber-500" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0284C7]">
+                <Coins className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
                 <span>Programa de Fidelidade Happy Shop</span>
               </div>
               <h2
                 id="saldo-moedas-heading"
-                className="text-xl font-bold text-slate-900"
+                className="text-xl font-bold text-[#1E3A8A]"
               >
                 Saldo de Moedas Happy
               </h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-slate-700">
                 Informe o número{' '}
-                <span className="font-mono-tabular font-semibold text-slate-900">
+                <span className="font-mono-tabular font-bold text-[#1E3A8A]">
                   {customer.registrationNumber}
                 </span>{' '}
                 no caixa da loja para somar novas moedas.
@@ -509,7 +509,7 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
               <div>
                 <label
                   htmlFor="campo-saldo-moedas"
-                  className="block text-xs font-semibold text-slate-500 mb-1"
+                  className="block text-xs font-bold text-[#1E3A8A] mb-1"
                 >
                   Saldo atual
                 </label>
@@ -518,14 +518,14 @@ export const CadastroTab: React.FC<CadastroTabProps> = ({
                   type="text"
                   readOnly
                   value={`${customer.happyCoins} Moedas Happy`}
-                  className="w-48 px-4 py-3 text-base font-extrabold text-[#0284C7] bg-sky-50 border border-sky-200 rounded-xl font-mono-tabular text-center"
+                  className="w-48 px-4 py-3 text-base font-extrabold text-[#0284C7] bg-white border-2 border-sky-300 rounded-xl font-mono-tabular text-center shadow-xs"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => onNavigateTab('clube')}
-                className="self-end px-4 py-3 text-xs sm:text-sm font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="self-end px-4 py-3 text-xs sm:text-sm font-extrabold text-slate-950 bg-[#FACC15] hover:bg-[#FDE047] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
               >
                 Ir para Clube Happy
               </button>

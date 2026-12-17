@@ -30,7 +30,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   return (
     <span className="inline-flex items-center gap-3 whitespace-nowrap shrink-0">
       <span
-        className={`${dimensionClasses} rounded-full overflow-hidden border border-slate-200 bg-[#0284C7]/10 flex items-center justify-center shrink-0`}
+        className={`${dimensionClasses} rounded-full overflow-hidden border-2 border-[#0284C7] ring-2 ring-[#FACC15]/80 bg-[#0EA5E9]/15 flex items-center justify-center shrink-0 shadow-xs`}
       >
         {!imgFailed ? (
           <img
@@ -47,10 +47,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {showName && (
         <span
           className={`font-display font-extrabold tracking-tight ${textClasses} ${
-            darkText ? 'text-slate-900' : 'text-white'
+            darkText ? 'text-[#1E3A8A]' : 'text-white'
           }`}
         >
-          Happy Shop
+          Happy <span className={darkText ? 'text-[#0284C7]' : 'text-[#FDE047]'}>Shop</span>
         </span>
       )}
     </span>

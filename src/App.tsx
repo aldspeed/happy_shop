@@ -175,7 +175,7 @@ function HappyShopApp() {
   const activeCustomer = user ? customer : localCustomer;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#E0F2FE]/80 via-[#F0F9FF] to-[#FEFCE8]/60 text-slate-900">
       <Header activeTab={activeTab} onSelectTab={handleTabChange} />
 
       <main className="flex-1">

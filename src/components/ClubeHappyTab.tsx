@@ -295,51 +295,51 @@ export const ClubeHappyTab: React.FC<ClubeHappyTabProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
       {/* Cabeçalho da aba com logo */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b-2 border-sky-200">
         <div className="space-y-3">
           <BrandLogo size="sm" />
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1E3A8A] tracking-tight">
             Clube Happy de Recompensas
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-700 max-w-2xl leading-relaxed">
             Acumule Moedas Happy em suas compras na loja e troque por capinhas, películas e acessórios exclusivos.
           </p>
         </div>
 
         {/* Cartão resumo do saldo do cliente */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 min-w-[260px]">
+        <div className="bg-gradient-to-br from-[#1E3A8A] via-[#0369A1] to-[#0284C7] text-white border-2 border-[#FACC15] rounded-2xl p-5 min-w-[270px] shadow-md">
           {customer ? (
             <div className="flex items-center justify-between gap-6">
               <div>
-                <p className="text-xs text-slate-500 mb-0.5">
+                <p className="text-xs text-sky-200 mb-0.5 font-mono-tabular">
                   Cadastro {customer.registrationNumber}
                 </p>
-                <p className="text-sm font-bold text-slate-900 truncate max-w-[160px]">
+                <p className="text-sm font-bold text-white truncate max-w-[160px]">
                   {customer.fullName}
                 </p>
               </div>
               <div className="text-right">
-                <span className="text-xs text-slate-500 block">Seu saldo</span>
-                <span className="text-2xl font-extrabold text-[#0284C7] font-mono-tabular">
+                <span className="text-xs text-sky-200 block">Seu saldo</span>
+                <span className="text-2xl font-extrabold text-[#FDE047] font-mono-tabular">
                   {customer.happyCoins}
                 </span>
-                <span className="text-xs text-slate-600 ml-1">moedas</span>
+                <span className="text-xs text-sky-100 ml-1">moedas</span>
               </div>
             </div>
           ) : (
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-bold text-white">
                   Ainda não faz parte?
                 </p>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-sky-100">
                   Cadastre-se para acumular moedas.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigateTab('cadastro')}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 text-xs font-extrabold text-slate-950 bg-[#FACC15] hover:bg-[#FDE047] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Fazer Cadastro
               </button>
@@ -367,7 +367,7 @@ export const ClubeHappyTab: React.FC<ClubeHappyTabProps> = ({
         <div className="flex items-center justify-between">
           <h2
             id="rewards-catalog-heading"
-            className="text-xl sm:text-2xl font-bold text-slate-900"
+            className="text-xl sm:text-2xl font-extrabold text-[#1E3A8A]"
           >
             Produtos para Resgate
           </h2>
@@ -375,7 +375,7 @@ export const ClubeHappyTab: React.FC<ClubeHappyTabProps> = ({
             <button
               type="button"
               onClick={() => void onSignIn()}
-              className="text-xs sm:text-sm font-semibold text-[#0284C7] hover:text-[#0369A1] cursor-pointer"
+              className="text-xs sm:text-sm font-bold text-[#0284C7] hover:text-[#1E3A8A] cursor-pointer"
             >
               Entrar com Google para consultar saldo
             </button>
@@ -387,18 +387,18 @@ export const ClubeHappyTab: React.FC<ClubeHappyTabProps> = ({
             {[1, 2, 3].map((slot) => (
               <div
                 key={slot}
-                className="h-44 bg-white border border-slate-200 rounded-2xl p-6 animate-pulse"
+                className="h-44 bg-white border-2 border-sky-200 rounded-2xl p-6 animate-pulse"
               />
             ))}
           </div>
         ) : rewards.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-6">
+          <div className="bg-white border-2 border-sky-200 rounded-2xl p-8 space-y-6 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-[#FEF9C3] border-2 border-[#FACC15] text-[#B45309] flex items-center justify-center shrink-0">
                 <Gift className="w-6 h-6" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-slate-900">
+                <h3 className="text-lg font-bold text-[#1E3A8A]">
                   Catálogo de prêmios em inclusão
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
@@ -407,16 +407,16 @@ export const ClubeHappyTab: React.FC<ClubeHappyTabProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-100">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-sky-100">
               {UPCOMING_CATEGORIES.map((cat) => (
                 <div
                   key={cat.name}
-                  className="bg-slate-50 border border-slate-200/80 rounded-xl p-4"
+                  className="bg-gradient-to-br from-sky-50 via-white to-amber-50/70 border border-sky-200 rounded-xl p-4"
                 >
-                  <p className="text-xs font-semibold text-[#0284C7] mb-1">
+                  <p className="text-xs font-bold text-[#0284C7] mb-1">
                     Em breve no catálogo
                   </p>
-                  <h4 className="text-sm font-bold text-slate-900 mb-1">
+                  <h4 className="text-sm font-bold text-[#1E3A8A] mb-1">
                     {cat.name}
                   </h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
@@ -433,20 +433,20 @@ export const ClubeHappyTab: React.FC<ClubeHappyTabProps> = ({
               return (
                 <article
                   key={reward.id}
-                  className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
+                  className="bg-white border-2 border-sky-200 hover:border-[#0EA5E9] rounded-2xl p-6 flex flex-col justify-between shadow-sm transition-colors"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs font-bold text-[#0284C7]">
                         {reward.category}
                       </span>
                       {!reward.active && (
-                        <span className="text-xs font-semibold text-amber-700">
+                        <span className="text-xs font-bold text-amber-700">
                           Pausado
                         </span>
                       )}
                     </div>
-                    <h3 className="text-lg font-bold text-slate-900 mb-2">
+                    <h3 className="text-lg font-bold text-[#1E3A8A] mb-2">
                       {reward.title}
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed mb-5">
@@ -454,13 +454,13 @@ export const ClubeHappyTab: React.FC<ClubeHappyTabProps> = ({
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-100 space-y-3">
+                  <div className="pt-4 border-t border-sky-100 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-500">
                         Valor do resgate
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-lg font-extrabold text-slate-900 font-mono-tabular">
-                        <Coins className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 text-lg font-extrabold text-[#1E3A8A] font-mono-tabular">
+                        <Coins className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
                         {reward.coinCost} moedas
                       </span>
                     </div>
